@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detective Typing Agency - Chase the Shadow Fox</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #0a0e27;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+    color: #e0e0e0;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(1px 1px at 20% 30%, #fff3, transparent),
+      radial-gradient(1px 1px at 40% 70%, #fff2, transparent),
+      radial-gradient(1px 1px at 80% 50%, #fff2, transparent),
+      radial-gradient(1.5px 1.5px at 10% 80%, #fff2, transparent),
+      radial-gradient(1px 1px at 70% 90%, #fff3, transparent);
+    background-size: 200px 200px;
+    animation: twinkle 4s ease-in-out infinite alternate;
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes twinkle { 0% { opacity: 0.4; } 100% { opacity: 1; } }
+
+  .game-wrapper {
+    max-width: 760px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .header h1 {
+    font-size: 1.6rem;
+    color: #ffd700;
+    text-shadow: 0 0 20px rgba(255,215,0,0.3);
+  }
+  .header .tagline {
+    font-size: 0.8rem;
+    color: #6a6aaf;
+    letter-spacing: 2px;
+  }
+
+  /* Top bar: lives, timer, score, streak */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: rgba(20,25,60,0.9);
+    border: 1px solid #2a2f5a;
+    border-radius: 20px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+  }
+  .stat-pill .s-icon { font-size: 1rem; }
+  .stat-pill .s-val { font-weight: bold; color: #ffd700; font-size: 1rem; }
+  .stat-pill .s-val.danger { color: #ff4444; animation: pulse 0.5s infinite; }
+
+  .lives { display: flex; gap: 2px; }
+  .lives .heart { font-size: 1.1rem; transition: all 0.3s; }
+  .lives .heart.lost { opacity: 0.2; transform: scale(0.8); }
+
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+
+  /* Chase bar */
+  .chase-section {
+    background: rgba(15,18,45,0.95);
+    border: 1px solid #2a2f5a;
+    border-radius: 14px;
+    padding: 10px 16px;
+    margin-bottom: 10px;
+  }
+  .chase-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: #6a6aaf;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 4px;
+  }
+  .chase-bar {
+    width: 100%;
+    height: 20px;
+    background: #1a1f3a;
+    border-radius: 10px;
+    position: relative;
+    overflow: visible;
+  }
+  .chase-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #22ff66, #ffd700, #ff4444);
+    border-radius: 10px;
+    transition: width 0.5s ease;
+    box-shadow: 0 0 10px rgba(34,255,102,0.3);
+  }
+  .chase-detective {
+    position: absolute;
+    top: -8px;
+    font-size: 1.6rem;
+    transition: left 0.5s ease;
+    filter: drop-shadow(0 0 4px rgba(255,215,0,0.5));
+  }
+  .chase-fox {
+    position: absolute;
+    top: -8px;
+    right: -4px;
+    font-size: 1.6rem;
+    animation: foxrun 0.6s ease infinite alternate;
+  }
+  @keyframes foxrun { 0%{transform:translateX(0)} 100%{transform:translateX(-4px)} }
+
+  /* Main game area */
+  .game-area {
+    background: rgba(15,18,45,0.95);
+    border: 1px solid #2a2f5a;
+    border-radius: 18px;
+    padding: 22px 28px;
+    box-shadow: 0 0 40px rgba(100,100,255,0.06);
+    position: relative;
+    overflow: hidden;
+  }
+  .game-area.shake { animation: shake 0.3s ease; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)}
+  }
+  .scanline {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.02) 2px, rgba(0,0,0,0.02) 4px);
+    pointer-events: none; border-radius: 18px;
+  }
+
+  /* Story / mission banner */
+  .story-banner {
+    background: linear-gradient(135deg, #1a1f4a, #2a1a4a);
+    border: 1px solid #3a3f6a;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    position: relative;
+    text-align: left;
+  }
+  .story-banner .chapter-tag {
+    position: absolute; top: -9px; left: 14px;
+    background: #ff4444; color: white;
+    font-size: 0.6rem; font-weight: bold;
+    padding: 2px 10px; border-radius: 8px;
+    letter-spacing: 2px; text-transform: uppercase;
+  }
+  .story-banner .story-loc {
+    color: #ffd700; font-weight: bold; font-size: 0.9rem;
+  }
+  .story-banner .story-text {
+    color: #8a8abf; font-size: 0.85rem; margin-top: 2px;
+  }
+  .story-banner .story-narration {
+    color: #c0c0ff; font-size: 0.82rem; margin-top: 6px;
+    font-style: italic;
+    border-left: 2px solid #ffd70066;
+    padding-left: 10px;
+  }
+
+  /* Power-up indicator */
+  .powerup-bar {
+    min-height: 30px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  .powerup-active {
+    background: linear-gradient(135deg, #1a3a1a, #1a4a2a);
+    border: 1px solid #22ff6644;
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.8rem;
+    color: #22ff66;
+    font-weight: bold;
+    animation: glow 1s ease infinite alternate;
+  }
+  @keyframes glow { 0%{box-shadow:0 0 5px rgba(34,255,102,0.2)} 100%{box-shadow:0 0 15px rgba(34,255,102,0.4)} }
+
+  /* Word display */
+  .clue-label {
+    font-size: 0.65rem; color: #4a4a7a;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .word-display {
+    font-size: 2rem;
+    letter-spacing: 3px;
+    min-height: 50px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1px;
+    font-family: 'Courier New', monospace;
+    margin-bottom: 8px;
+  }
+  .word-display .letter {
+    display: inline-block;
+    padding: 3px 2px;
+    border-radius: 4px;
+    transition: all 0.12s;
+  }
+  .letter.correct { color: #22ff66; background: rgba(34,255,102,0.1); text-shadow: 0 0 8px rgba(34,255,102,0.4); }
+  .letter.incorrect { color: #ff4444; background: rgba(255,68,68,0.15); }
+  .letter.current { border-bottom: 3px solid #ffd700; color: #ffd700; }
+  .letter.waiting { color: #3a3a5a; }
+
+  /* Clue progress dots */
+  .clue-progress { display: flex; justify-content: center; gap: 5px; margin: 8px 0; }
+  .clue-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 2px solid #2a2f5a; transition: all 0.3s;
+  }
+  .clue-dot.solved { background: #22ff66; border-color: #22ff66; box-shadow: 0 0 6px rgba(34,255,102,0.4); }
+  .clue-dot.failed { background: #ff4444; border-color: #ff4444; }
+  .clue-dot.current { border-color: #ffd700; box-shadow: 0 0 8px rgba(255,215,0,0.4); animation: dotpulse 1s ease infinite; }
+  .clue-dot.skipped { background: #3a3a5a; border-color: #3a3a5a; }
+  @keyframes dotpulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
+
+  /* Combo display */
+  .combo-display {
+    font-size: 1.4rem; font-weight: bold; min-height: 34px;
+    transition: all 0.2s;
+  }
+  .combo-display.x2 { color: #4a9eff; }
+  .combo-display.x3 { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.3); }
+  .combo-display.x4 { color: #ff6ab0; text-shadow: 0 0 14px rgba(255,106,176,0.4); font-size: 1.6rem; }
+  .combo-display.x5 { color: #22ff66; text-shadow: 0 0 18px rgba(34,255,102,0.5); font-size: 1.8rem; animation: pulse 0.4s infinite; }
+
+  /* Finger hint */
+  .finger-hint {
+    font-size: 0.85rem; color: #6a6a9f;
+    margin-bottom: 6px; min-height: 24px;
+  }
+  .finger-hint .finger-name {
+    font-weight: bold; padding: 2px 8px; border-radius: 8px; display: inline-block;
+  }
+  .finger-left-pinky .finger-name   { background: rgba(244,67,54,0.15); color: #ef9a9a; }
+  .finger-left-ring .finger-name    { background: rgba(255,152,0,0.15); color: #ffcc80; }
+  .finger-left-middle .finger-name  { background: rgba(255,235,59,0.15); color: #fff59d; }
+  .finger-left-index .finger-name   { background: rgba(76,175,80,0.15); color: #a5d6a7; }
+  .finger-right-index .finger-name  { background: rgba(0,150,136,0.15); color: #80cbc4; }
+  .finger-right-middle .finger-name { background: rgba(33,150,243,0.15); color: #90caf9; }
+  .finger-right-ring .finger-name   { background: rgba(103,58,183,0.15); color: #b39ddb; }
+  .finger-right-pinky .finger-name  { background: rgba(233,30,99,0.15); color: #f48fb1; }
+  .finger-thumb .finger-name        { background: rgba(156,39,176,0.15); color: #ce93d8; }
+  .hand-label { font-size: 0.75rem; color: #4a4a7a; margin-left: 3px; }
+
+  /* Keyboard */
+  .keyboard { margin: 6px auto 10px; max-width: 520px; }
+  .kb-row { display: flex; justify-content: center; gap: 3px; margin-bottom: 3px; }
+  .kb-key {
+    width: 36px; height: 32px; border-radius: 5px;
+    background: #141830; border: 1.5px solid #22274a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: bold; color: #4a4a6a;
+    transition: all 0.12s; text-transform: uppercase;
+  }
+  .kb-key.active {
+    transform: scale(1.18); border-color: #ffd700; color: #ffd700;
+    box-shadow: 0 0 10px rgba(255,215,0,0.3); z-index: 1;
+  }
+  .kb-key.space { width: 160px; }
+  .kb-key.f-lp { background: rgba(244,67,54,0.08); }
+  .kb-key.f-lr { background: rgba(255,152,0,0.08); }
+  .kb-key.f-lm { background: rgba(255,235,59,0.06); }
+  .kb-key.f-li { background: rgba(76,175,80,0.08); }
+  .kb-key.f-ri { background: rgba(0,150,136,0.08); }
+  .kb-key.f-rm { background: rgba(33,150,243,0.08); }
+  .kb-key.f-rr { background: rgba(103,58,183,0.08); }
+  .kb-key.f-rp { background: rgba(233,30,99,0.08); }
+  .kb-key.f-th { background: rgba(156,39,176,0.08); }
+
+  .input-area { margin: 8px 0; }
+  .input-area input {
+    font-size: 1.3rem; padding: 9px 20px;
+    border: 2px solid #2a2f5a; border-radius: 10px;
+    outline: none; text-align: center;
+    width: 80%; max-width: 360px;
+    background: #0d1030; color: #e0e0ff;
+    font-family: 'Courier New', monospace;
+    transition: border-color 0.3s;
+  }
+  .input-area input:focus { border-color: #ffd700; box-shadow: 0 0 12px rgba(255,215,0,0.12); }
+
+  .message {
+    font-size: 1rem; margin: 8px 0; font-weight: bold; min-height: 28px;
+  }
+  .message.great { color: #22ff66; text-shadow: 0 0 8px rgba(34,255,102,0.3); }
+  .message.good { color: #4a9eff; }
+  .message.try-again { color: #ffaa00; }
+
+  .btn {
+    font-size: 0.95rem; padding: 9px 24px; border: none; border-radius: 12px;
+    cursor: pointer; font-weight: bold;
+    transition: transform 0.15s, box-shadow 0.15s; margin: 4px;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .btn-primary { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a1a2e; }
+  .btn-secondary { background: #1a1f4a; color: #8a8abf; border: 1px solid #2a2f5a; }
+  .btn-sel { background: #1a1f4a; color: #8a8abf; min-width: 80px; border: 1px solid #2a2f5a; }
+  .btn-sel.on { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a1a2e; border-color: transparent; }
+
+  .section-label {
+    font-size: 0.7rem; color: #4a4a7a; margin-top: 12px; margin-bottom: 3px;
+    letter-spacing: 1.5px; text-transform: uppercase;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Evidence board */
+  .evidence-board {
+    background: #111530;
+    border: 1px solid #2a2f5a;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 10px;
+  }
+  .evidence-board h3 {
+    color: #ffd700; font-size: 0.85rem; margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .evidence-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .evidence-item {
+    background: #1a1f3a;
+    border: 1px solid #2a2f5a;
+    border-radius: 8px;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 1.4rem;
+    transition: all 0.3s;
+    opacity: 0.2;
+  }
+  .evidence-item.found {
+    opacity: 1;
+    border-color: #ffd70044;
+    box-shadow: 0 0 8px rgba(255,215,0,0.15);
+  }
+  .evidence-item .ev-label {
+    font-size: 0.55rem;
+    color: #6a6aaf;
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+  .evidence-item.found .ev-label { color: #ffd700; }
+
+  /* Start screen */
+  .id-card {
+    background: linear-gradient(135deg, #1a1f4a, #2a1a4a);
+    border: 2px solid #3a3f7a;
+    border-radius: 14px;
+    padding: 18px;
+    margin: 14px auto;
+    max-width: 380px;
+    position: relative; overflow: hidden;
+    text-align: center;
+  }
+  .id-card::before {
+    content: 'TOP SECRET';
+    position: absolute; top: 10px; right: -28px;
+    background: #ff4444; color: white;
+    font-size: 0.5rem; padding: 2px 36px;
+    transform: rotate(35deg);
+    letter-spacing: 3px; font-weight: bold;
+  }
+  .id-card .badge-icon { font-size: 2.8rem; margin-bottom: 4px; }
+  .id-card .agent-title { color: #ffd700; font-size: 1rem; font-weight: bold; letter-spacing: 2px; }
+  .id-card .agent-desc { color: #8a8abf; font-size: 0.8rem; margin-top: 6px; line-height: 1.4; }
+  .villain-intro {
+    background: rgba(255,0,0,0.05);
+    border: 1px solid #ff444433;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 12px auto;
+    max-width: 380px;
+    text-align: center;
+  }
+  .villain-intro .vi-icon { font-size: 2rem; }
+  .villain-intro .vi-name { color: #ff6a6a; font-weight: bold; font-size: 0.95rem; }
+  .villain-intro .vi-desc { color: #8a6a6a; font-size: 0.8rem; margin-top: 4px; }
+
+  .select-row {
+    display: flex; gap: 8px; justify-content: center;
+    margin: 8px 0; flex-wrap: wrap;
+  }
+
+  /* Result screen */
+  .result-card {
+    background: #111530;
+    border: 1px solid #2a2f5a;
+    border-radius: 12px;
+    padding: 16px; margin: 12px 0;
+    text-align: left;
+  }
+  .result-card .rr { display:flex; justify-content:space-between; padding: 5px 0; }
+  .result-card .rr-l { color: #6a6aaf; font-size: 0.85rem; }
+  .result-card .rr-v { color: #ffd700; font-weight: bold; }
+
+  .rank-display {
+    text-align: center;
+    margin: 12px 0;
+  }
+  .rank-display .rank-icon { font-size: 3rem; }
+  .rank-display .rank-title { font-size: 1.2rem; font-weight: bold; margin-top: 4px; }
+  .rank-rookie { color: #a0d890; }
+  .rank-detective { color: #a0a0ff; }
+  .rank-senior { color: #ffd700; }
+  .rank-master { color: #ff6ab0; }
+
+  .stars { font-size: 2rem; margin: 8px 0; text-align: center; }
+
+  .floating-emoji {
+    position: fixed; font-size: 2rem;
+    pointer-events: none;
+    animation: float-up 1.8s ease-out forwards;
+    z-index: 100;
+  }
+  @keyframes float-up {
+    0% { opacity:1; transform:translateY(0) scale(1) rotate(0deg); }
+    100% { opacity:0; transform:translateY(-250px) scale(1.3) rotate(20deg); }
+  }
+
+  .celebration { animation: bounce 0.5s ease; }
+  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+
+  /* Game over overlay */
+  .game-over-flash {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,0,0,0.15);
+    pointer-events: none; z-index: 50;
+    animation: flash-out 0.8s ease forwards;
+  }
+  @keyframes flash-out { 0%{opacity:1} 100%{opacity:0} }
+</style>
+</head>
+<body>
+
+<div class="game-wrapper">
+  <div class="header">
+    <h1>Detective Typing Agency</h1>
+    <div class="tagline">CHASE THE SHADOW FOX</div>
+  </div>
+
+  <!-- Top bar -->
+  <div class="top-bar" id="topBar" style="display:none;">
+    <div class="stat-pill">
+      <span class="s-icon">❤️</span>
+      <div class="lives" id="livesDisplay"></div>
+    </div>
+    <div class="stat-pill">
+      <span class="s-icon">⏱️</span>
+      <span class="s-val" id="timerDisplay">--</span>
+    </div>
+    <div class="stat-pill">
+      <span class="s-icon">🔍</span>
+      <span class="s-val" id="clueCount">0</span>
+    </div>
+    <div class="stat-pill">
+      <span class="s-icon">⚡</span>
+      <span class="s-val" id="wpm">0</span>
+      <span style="color:#4a4a7a;font-size:0.7rem;">wpm</span>
+    </div>
+  </div>
+
+  <!-- Chase bar -->
+  <div class="chase-section" id="chaseSection" style="display:none;">
+    <div class="chase-label">
+      <span>🔍 You</span>
+      <span>🦊 Shadow Fox</span>
+    </div>
+    <div class="chase-bar">
+      <div class="chase-fill" id="chaseFill" style="width:10%"></div>
+      <div class="chase-detective" id="chaseDetective" style="left:6%">🕵️</div>
+      <div class="chase-fox">🦊</div>
+    </div>
+  </div>
+
+  <div class="game-area" id="gameArea">
+    <div class="scanline"></div>
+
+    <!-- START SCREEN -->
+    <div id="startScreen" class="screen active">
+      <div class="id-card">
+        <div class="badge-icon">🕵️</div>
+        <div class="agent-title">WELCOME, DETECTIVE</div>
+        <div class="agent-desc">
+          The notorious <strong style="color:#ff6a6a">Shadow Fox</strong> is on the loose!
+          Decode secret clues by typing them to chase down the villain before time runs out!
+        </div>
+      </div>
+
+      <div class="villain-intro">
+        <div class="vi-icon">🦊</div>
+        <div class="vi-name">The Shadow Fox</div>
+        <div class="vi-desc">A master of disguise who steals precious artifacts. Only YOUR typing skills can stop them!</div>
+      </div>
+
+      <p class="section-label">Case Difficulty</p>
+      <div class="select-row">
+        <button class="btn btn-sel" onclick="pick('diff','easy',this)">Rookie</button>
+        <button class="btn btn-sel on" onclick="pick('diff','medium',this)">Detective</button>
+        <button class="btn btn-sel" onclick="pick('diff','hard',this)">Master Spy</button>
+      </div>
+
+      <p class="section-label">Time Limit</p>
+      <div class="select-row">
+        <button class="btn btn-sel on" onclick="pick('time',60,this)">1 min</button>
+        <button class="btn btn-sel" onclick="pick('time',120,this)">2 min</button>
+        <button class="btn btn-sel" onclick="pick('time',180,this)">3 min</button>
+        <button class="btn btn-sel" onclick="pick('time',300,this)">5 min</button>
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:14px;font-size:1.15rem;padding:12px 40px;" onclick="startGame()">
+        Accept Mission
+      </button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="gameScreen" class="screen">
+      <div class="story-banner" id="storyBanner">
+        <div class="chapter-tag" id="chapterTag">Chapter 1</div>
+        <div class="story-loc" id="storyLoc">📍 City Museum</div>
+        <div class="story-text" id="storyText">A priceless gem has vanished...</div>
+        <div class="story-narration" id="storyNarration">Type the clue to pick up the trail!</div>
+      </div>
+
+      <div class="powerup-bar" id="powerupBar"></div>
+
+      <div class="clue-label">⬇ Decode This Clue ⬇</div>
+      <div class="word-display" id="wordDisplay"></div>
+
+      <div class="combo-display" id="comboDisplay"></div>
+      <div class="clue-progress" id="clueProgress"></div>
+
+      <div class="finger-hint" id="fingerHint"></div>
+      <div class="keyboard" id="keyboard"></div>
+
+      <div class="input-area">
+        <input type="text" id="typingInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type the clue...">
+      </div>
+      <div class="message" id="message"></div>
+      <button class="btn btn-secondary" onclick="skipWord()">Skip Clue</button>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="completeScreen" class="screen">
+      <h2 style="color:#ffd700;margin-bottom:4px;" class="celebration" id="caseTitle">Case Closed!</h2>
+      <div class="stars" id="stars"></div>
+
+      <div class="rank-display" id="rankDisplay">
+        <div class="rank-icon">🔍</div>
+        <div class="rank-title rank-rookie">Rookie Detective</div>
+      </div>
+
+      <div class="result-card">
+        <div class="rr"><span class="rr-l">Clues Decoded</span><span class="rr-v" id="resClues">0</span></div>
+        <div class="rr"><span class="rr-l">Accuracy</span><span class="rr-v" id="resAcc">0%</span></div>
+        <div class="rr"><span class="rr-l">Typing Speed</span><span class="rr-v" id="resWpm">0 WPM</span></div>
+        <div class="rr"><span class="rr-l">Best Streak</span><span class="rr-v" id="resStreak">0</span></div>
+        <div class="rr"><span class="rr-l">Evidence Found</span><span class="rr-v" id="resEvidence">0 / 10</span></div>
+      </div>
+
+      <div class="evidence-board" id="evidenceBoard">
+        <h3>🗂️ Evidence Board</h3>
+        <div class="evidence-grid" id="evidenceGrid"></div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="startGame()">New Mission</button>
+        <button class="btn btn-secondary" onclick="showStart()">Change Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// === DATA ===
+const words = {
+  easy: [
+    "cat","dog","sun","hat","run","big","red","cup","fun","top",
+    "book","fish","tree","ball","star","moon","cake","bird","frog","duck",
+    "lamp","door","rain","snow","hand","foot","nose","eyes","ears","jump",
+    "play","sing","swim","read","draw","blue","pink","gold","hill","pond",
+    "clue","code","safe","lock","mask","spy","map","key","gem","hide"
+  ],
+  medium: [
+    "apple","beach","cloud","dance","eagle","flame","grape","happy","juice","kitten",
+    "lemon","magic","ocean","piano","queen","robot","space","tiger","umbrella","video",
+    "window","puzzle","rocket","silver","frozen","garden","planet","bridge","castle","shadow",
+    "dragon","forest","island","jungle","knight","marble","orange","parrot","rabbit","sunset",
+    "tunnel","voyage","winter","breeze","candle","fossil","hammer","sleuth","cipher","decode"
+  ],
+  hard: [
+    "the secret is hidden","follow the footprints","check the locked door",
+    "find the golden key","the spy left a note","look under the bridge",
+    "meet at the old clock","the password is sunset","search the dark forest",
+    "open the treasure chest","the map leads north","read the coded letter",
+    "follow the blue car","check behind the painting","the witness saw everything",
+    "unlock the hidden safe","the clue is in the book","find the missing diamond",
+    "the detective found it","solve the final puzzle"
+  ]
+};
+
+// Story chapters — each has multiple scenes
+const chapters = [
+  {
+    title: "The Missing Diamond",
+    scenes: [
+      {loc:"City Museum", text:"The Star of India diamond has vanished from its case!", narr:"Dust for fingerprints — type the clue!"},
+      {loc:"Security Room", text:"The cameras caught a shadow moving at midnight...", narr:"Decode the footage timestamp!"},
+      {loc:"Rooftop", text:"A grappling hook was left behind on the roof!", narr:"Trace where it came from!"},
+    ]
+  },
+  {
+    title: "The Coded Message",
+    scenes: [
+      {loc:"Old Library", text:"A book was left open to a page with circled letters...", narr:"Decode the hidden message!"},
+      {loc:"Clock Tower", text:"The clock stopped at exactly 3:14 — a clue!", narr:"Figure out what the time means!"},
+      {loc:"Secret Tunnel", text:"A hidden passage was found behind the bookshelf!", narr:"Follow the trail underground!"},
+    ]
+  },
+  {
+    title: "The Vanishing Act",
+    scenes: [
+      {loc:"Grand Theater", text:"The magician disappeared — and so did the artifact!", narr:"Search backstage for clues!"},
+      {loc:"Costume Room", text:"A disguise was left hanging on the rack...", narr:"The fox is changing identity!"},
+      {loc:"Back Alley", text:"Tire tracks lead to the harbor...", narr:"Hurry before the trail goes cold!"},
+    ]
+  },
+  {
+    title: "Race to the Harbor",
+    scenes: [
+      {loc:"Harbor Docks", text:"A cargo ship is about to leave with stolen goods!", narr:"Check the shipping manifests!"},
+      {loc:"Warehouse 7", text:"Crates are marked with a fox symbol...", narr:"The evidence is here!"},
+      {loc:"Lighthouse", text:"A signal light blinks a coded message to sea!", narr:"You're closing in on the Fox!"},
+    ]
+  },
+  {
+    title: "The Final Chase",
+    scenes: [
+      {loc:"Train Station", text:"The Shadow Fox boarded the midnight express!", narr:"Type fast — the train is leaving!"},
+      {loc:"Moving Train", text:"You jumped aboard! The fox is in the front car!", narr:"Decode clues to move forward!"},
+      {loc:"Rooftop Showdown", text:"The Shadow Fox is cornered on the roof!", narr:"One last code to crack!"},
+    ]
+  }
+];
+
+const evidence = [
+  {icon:"💎", label:"Diamond"},
+  {icon:"🔑", label:"Gold Key"},
+  {icon:"📜", label:"Old Map"},
+  {icon:"🎭", label:"Fox Mask"},
+  {icon:"📸", label:"Photo"},
+  {icon:"🧤", label:"Gloves"},
+  {icon:"🔦", label:"Flashlight"},
+  {icon:"📝", label:"Note"},
+  {icon:"🧪", label:"Ink Sample"},
+  {icon:"👣", label:"Footprint"},
+];
+
+const powerups = [
+  {name:"Slow Time", icon:"⏳", duration:8000},
+  {name:"Double Points", icon:"✨", duration:10000},
+  {name:"Shield", icon:"🛡️", duration:12000},
+];
+
+// Finger map
+const fingerMap = {
+  'q':{f:'Pinky',h:'Left',c:'f-lp'},'a':{f:'Pinky',h:'Left',c:'f-lp'},'z':{f:'Pinky',h:'Left',c:'f-lp'},
+  'w':{f:'Ring',h:'Left',c:'f-lr'},'s':{f:'Ring',h:'Left',c:'f-lr'},'x':{f:'Ring',h:'Left',c:'f-lr'},
+  'e':{f:'Middle',h:'Left',c:'f-lm'},'d':{f:'Middle',h:'Left',c:'f-lm'},'c':{f:'Middle',h:'Left',c:'f-lm'},
+  'r':{f:'Index',h:'Left',c:'f-li'},'f':{f:'Index',h:'Left',c:'f-li'},'v':{f:'Index',h:'Left',c:'f-li'},
+  't':{f:'Index',h:'Left',c:'f-li'},'g':{f:'Index',h:'Left',c:'f-li'},'b':{f:'Index',h:'Left',c:'f-li'},
+  'y':{f:'Index',h:'Right',c:'f-ri'},'h':{f:'Index',h:'Right',c:'f-ri'},'n':{f:'Index',h:'Right',c:'f-ri'},
+  'u':{f:'Index',h:'Right',c:'f-ri'},'j':{f:'Index',h:'Right',c:'f-ri'},'m':{f:'Index',h:'Right',c:'f-ri'},
+  'i':{f:'Middle',h:'Right',c:'f-rm'},'k':{f:'Middle',h:'Right',c:'f-rm'},',':{f:'Middle',h:'Right',c:'f-rm'},
+  'o':{f:'Ring',h:'Right',c:'f-rr'},'l':{f:'Ring',h:'Right',c:'f-rr'},'.':{f:'Ring',h:'Right',c:'f-rr'},
+  'p':{f:'Pinky',h:'Right',c:'f-rp'},';':{f:'Pinky',h:'Right',c:'f-rp'},'/':{f:'Pinky',h:'Right',c:'f-rp'},
+  ' ':{f:'Thumb',h:'Either',c:'f-th'}
+};
+const cssToHint = {
+  'f-lp':'finger-left-pinky','f-lr':'finger-left-ring','f-lm':'finger-left-middle','f-li':'finger-left-index',
+  'f-ri':'finger-right-index','f-rm':'finger-right-middle','f-rr':'finger-right-ring','f-rp':'finger-right-pinky',
+  'f-th':'finger-thumb'
+};
+const kbRows = [['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['z','x','c','v','b','n','m'],[' ']];
+
+// === STATE ===
+const CLUES_PER_CHAPTER = 10;
+let cfg = { diff: "medium", time: 60 };
+let state = {};
+
+function resetState() {
+  state = {
+    score: 0, streak: 0, bestStreak: 0,
+    wordsDone: 0, wordsCorrect: 0,
+    lives: 3, maxLives: 3,
+    chaseProgress: 5,
+    chapterIdx: 0, sceneIdx: 0, clueInChapter: 0,
+    clueResults: [],
+    evidenceFound: new Set(),
+    activePowerup: null, powerupTimer: null,
+    usedWords: shuffle(words[cfg.diff]),
+    currentWord: "",
+    timeLeft: cfg.time,
+    timerInterval: null,
+    gameActive: false,
+    slowMode: false,
+  };
+}
+
+// === UTILS ===
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function showScreen(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");}
+function $(id){return document.getElementById(id);}
+
+// Audio context for sound effects
+let audioCtx;
+function initAudio(){if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();}
+function playSound(freq, dur, type='square', vol=0.08){
+  if(!audioCtx) return;
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.value=vol;
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime+dur);
+}
+function sndCorrect(){playSound(880,0.1,'sine',0.06);setTimeout(()=>playSound(1100,0.15,'sine',0.06),80);}
+function sndWrong(){playSound(200,0.2,'sawtooth',0.05);}
+function sndPowerup(){playSound(600,0.08,'sine',0.06);setTimeout(()=>playSound(800,0.08,'sine',0.06),80);setTimeout(()=>playSound(1000,0.12,'sine',0.06),160);}
+function sndLoseLife(){playSound(300,0.15,'sawtooth',0.06);setTimeout(()=>playSound(200,0.2,'sawtooth',0.06),120);}
+function sndGameOver(){playSound(400,0.15,'sawtooth',0.05);setTimeout(()=>playSound(300,0.15,'sawtooth',0.05),150);setTimeout(()=>playSound(200,0.3,'sawtooth',0.05),300);}
+function sndVictory(){[660,880,1100,1320].forEach((f,i)=>setTimeout(()=>playSound(f,0.15,'sine',0.06),i*100));}
+
+function spawnEmoji(emoji){
+  const el=document.createElement("div");el.className="floating-emoji";el.textContent=emoji;
+  el.style.left=(Math.random()*60+20)+"%";el.style.top="50%";
+  document.body.appendChild(el);setTimeout(()=>el.remove(),1800);
+}
+
+// === UI ===
+function pick(type, val, btn){
+  if(type==='diff') cfg.diff=val;
+  else cfg.time=val;
+  btn.closest('.select-row').querySelectorAll('.btn-sel').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function showStart(){
+  clearInterval(state.timerInterval);
+  clearTimeout(state.powerupTimer);
+  state.gameActive=false;
+  $("topBar").style.display="none";
+  $("chaseSection").style.display="none";
+  showScreen("startScreen");
+}
+
+function updateLives(){
+  const c=$("livesDisplay");c.innerHTML="";
+  for(let i=0;i<state.maxLives;i++){
+    const h=document.createElement("span");
+    h.className="heart"+(i>=state.lives?" lost":"");
+    h.textContent="❤️";c.appendChild(h);
+  }
+}
+
+function updateTimer(){
+  const m=Math.floor(state.timeLeft/60),s=state.timeLeft%60;
+  const el=$("timerDisplay");
+  el.textContent=m+":"+(s<10?"0":"")+s;
+  el.classList.toggle("danger",state.timeLeft<=10);
+}
+
+function updateChase(){
+  const pct=Math.min(95,Math.max(2,state.chaseProgress));
+  $("chaseFill").style.width=pct+"%";
+  $("chaseDetective").style.left=(pct-4)+"%";
+}
+
+function updateCombo(){
+  const el=$("comboDisplay");
+  if(state.streak<2){el.textContent="";el.className="combo-display";return;}
+  const x=Math.min(state.streak,5);
+  el.textContent=`🔥 ${state.streak}x Combo!`;
+  el.className="combo-display x"+x;
+}
+
+function updateClueProgress(){
+  const c=$("clueProgress");c.innerHTML="";
+  for(let i=0;i<CLUES_PER_CHAPTER;i++){
+    const d=document.createElement("div");d.className="clue-dot";
+    if(i<state.clueResults.length) d.classList.add(state.clueResults[i]);
+    else if(i===state.clueResults.length) d.classList.add("current");
+    c.appendChild(d);
+  }
+}
+
+function buildKeyboard(){
+  const kb=$("keyboard");kb.innerHTML="";
+  kbRows.forEach(row=>{
+    const rd=document.createElement("div");rd.className="kb-row";
+    row.forEach(key=>{
+      const kd=document.createElement("div");
+      const fm=fingerMap[key];
+      kd.className="kb-key"+(fm?" "+fm.c:"")+(key===" "?" space":"");
+      kd.textContent=key===" "?"space":key;kd.dataset.key=key;rd.appendChild(kd);
+    });
+    kb.appendChild(rd);
+  });
+}
+
+function highlightKey(ch){
+  document.querySelectorAll(".kb-key").forEach(k=>k.classList.remove("active"));
+  const el=document.querySelector(`.kb-key[data-key="${ch.toLowerCase()}"]`);
+  if(el) el.classList.add("active");
+}
+
+function updateFingerHint(ch){
+  const hint=$("fingerHint"),c=ch.toLowerCase(),fm=fingerMap[c];
+  if(!fm){hint.innerHTML="";return;}
+  const cls=cssToHint[fm.c]||"";
+  const hl=fm.h==="Either"?"":` <span class="hand-label">(${fm.h} hand)</span>`;
+  hint.className="finger-hint "+cls;
+  hint.innerHTML=`Use <span class="finger-name">${fm.f}</span>${hl} for "<strong>${ch===" "?"space":ch}</strong>"`;
+}
+
+function renderWord(){
+  const d=$("wordDisplay");d.innerHTML="";
+  for(let i=0;i<state.currentWord.length;i++){
+    const s=document.createElement("span");
+    s.className="letter "+(i===0?"current":"waiting");
+    s.textContent=state.currentWord[i]===" "?"\u00A0":state.currentWord[i];
+    d.appendChild(s);
+  }
+}
+
+function updateLetters(typed){
+  const letters=document.querySelectorAll(".word-display .letter");
+  for(let i=0;i<letters.length;i++){
+    if(i<typed.length) letters[i].className="letter "+(typed[i]===state.currentWord[i]?"correct":"incorrect");
+    else if(i===typed.length) letters[i].className="letter current";
+    else letters[i].className="letter waiting";
+  }
+  const ni=typed.length;
+  if(ni<state.currentWord.length){updateFingerHint(state.currentWord[ni]);highlightKey(state.currentWord[ni]);}
+  else{$("fingerHint").innerHTML="";document.querySelectorAll(".kb-key").forEach(k=>k.classList.remove("active"));}
+}
+
+function updateStats(){
+  $("clueCount").textContent=state.wordsCorrect;
+  const elapsed=cfg.time-state.timeLeft;
+  $("wpm").textContent=elapsed>0?Math.round((state.wordsCorrect/elapsed)*60):0;
+}
+
+// === STORY ===
+function getChapter(){return chapters[state.chapterIdx % chapters.length];}
+function getScene(){
+  const ch=getChapter();
+  return ch.scenes[state.sceneIdx % ch.scenes.length];
+}
+
+function updateStory(){
+  const ch=getChapter(), sc=getScene();
+  $("chapterTag").textContent="Chapter "+(state.chapterIdx+1);
+  $("storyLoc").textContent="📍 "+sc.loc;
+  $("storyText").textContent=sc.text;
+  $("storyNarration").textContent=sc.narr;
+}
+
+function advanceScene(){
+  state.sceneIdx++;
+  const ch=getChapter();
+  if(state.sceneIdx>=ch.scenes.length){
+    state.chapterIdx++;
+    state.sceneIdx=0;
+  }
+  updateStory();
+}
+
+// === POWERUPS ===
+function trySpawnPowerup(){
+  if(state.activePowerup) return;
+  if(Math.random()>0.15) return; // 15% chance
+  const pu=powerups[Math.floor(Math.random()*powerups.length)];
+  state.activePowerup=pu;
+  sndPowerup();
+  const bar=$("powerupBar");
+  bar.innerHTML=`<div class="powerup-active">${pu.icon} ${pu.name} Active!</div>`;
+  if(pu.name==="Slow Time") state.slowMode=true;
+  clearTimeout(state.powerupTimer);
+  state.powerupTimer=setTimeout(()=>{
+    state.activePowerup=null;
+    state.slowMode=false;
+    bar.innerHTML="";
+  },pu.duration);
+}
+
+function getPointMultiplier(){
+  let m = state.streak>=5?3:state.streak>=3?2:1;
+  if(state.activePowerup && state.activePowerup.name==="Double Points") m*=2;
+  return m;
+}
+
+function hasShield(){
+  return state.activePowerup && state.activePowerup.name==="Shield";
+}
+
+// === EVIDENCE ===
+function tryFindEvidence(){
+  const remaining=[...Array(evidence.length).keys()].filter(i=>!state.evidenceFound.has(i));
+  if(remaining.length===0) return;
+  if(Math.random()>0.3) return; // 30% chance per correct word
+  const idx=remaining[Math.floor(Math.random()*remaining.length)];
+  state.evidenceFound.add(idx);
+  const ev=evidence[idx];
+  spawnEmoji(ev.icon);
+  const msg=$("message");
+  msg.textContent=`Evidence found: ${ev.icon} ${ev.label}!`;
+  msg.className="message great";
+}
+
+function renderEvidenceBoard(){
+  const grid=$("evidenceGrid");grid.innerHTML="";
+  evidence.forEach((ev,i)=>{
+    const d=document.createElement("div");
+    d.className="evidence-item"+(state.evidenceFound.has(i)?" found":"");
+    d.innerHTML=`${state.evidenceFound.has(i)?ev.icon:"❓"}<div class="ev-label">${state.evidenceFound.has(i)?ev.label:"???"}</div>`;
+    grid.appendChild(d);
+  });
+}
+
+// === GAME LOGIC ===
+function startGame(){
+  initAudio();
+  resetState();
+  state.usedWords=shuffle(words[cfg.diff]);
+  state.timeLeft=cfg.time;
+  state.gameActive=true;
+
+  $("topBar").style.display="flex";
+  $("chaseSection").style.display="block";
+
+  updateLives();updateStats();updateChase();updateCombo();
+  buildKeyboard();
+  updateStory();
+  showScreen("gameScreen");
+  nextWord();
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(state.timerInterval);
+  updateTimer();
+  state.timerInterval=setInterval(()=>{
+    if(state.slowMode) { /* skip every other tick */
+      state._slowTick = !state._slowTick;
+      if(state._slowTick) return;
+    }
+    state.timeLeft--;
+    updateTimer();
+    // Fox slowly gains if you're idle
+    if(state.chaseProgress>5) state.chaseProgress-=0.15;
+    updateChase();
+    if(state.timeLeft<=0){
+      clearInterval(state.timerInterval);
+      state.gameActive=false;
+      endGame(false);
+    }
+  },1000);
+}
+
+function nextWord(){
+  if(!state.gameActive) return;
+
+  // Advance chapter every CLUES_PER_CHAPTER
+  if(state.clueInChapter>=CLUES_PER_CHAPTER){
+    state.clueInChapter=0;
+    state.clueResults=[];
+    advanceScene();
+  }
+
+  if(state.usedWords.length===0) state.usedWords=shuffle(words[cfg.diff]);
+  state.currentWord=state.usedWords.pop();
+  renderWord();
+  updateClueProgress();
+
+  const inp=$("typingInput");
+  inp.value="";inp.disabled=false;inp.focus();
+  $("message").textContent="";
+  updateFingerHint(state.currentWord[0]);
+  highlightKey(state.currentWord[0]);
+
+  trySpawnPowerup();
+}
+
+function wordComplete(correct){
+  if(!state.gameActive) return;
+  state.wordsDone++;
+  state.clueInChapter++;
+
+  if(correct){
+    sndCorrect();
+    state.wordsCorrect++;
+    state.streak++;
+    if(state.streak>state.bestStreak) state.bestStreak=state.streak;
+    const mult=getPointMultiplier();
+    state.score+=state.currentWord.length*mult;
+    state.clueResults.push("solved");
+
+    // Chase progress
+    state.chaseProgress=Math.min(95,state.chaseProgress+(state.streak>=3?4:2.5));
+    updateChase();
+
+    const msgs=["Clue decoded!","Evidence secured!","Great work!","Case breakthrough!","Brilliant!","On the trail!"];
+    const msg=$("message");
+    msg.textContent=msgs[Math.floor(Math.random()*msgs.length)]+(mult>1?` (${mult}x!)` :"");
+    msg.className="message great";
+
+    const emojiList=["🔍","⭐","💡","🔓","🌟","🧠"];
+    spawnEmoji(emojiList[Math.floor(Math.random()*emojiList.length)]);
+
+    tryFindEvidence();
+
+    // Check if caught the fox
+    if(state.chaseProgress>=95){
+      clearInterval(state.timerInterval);
+      state.gameActive=false;
+      setTimeout(()=>endGame(true),600);
+      return;
+    }
+  } else {
+    sndWrong();
+    state.streak=0;
+    state.clueResults.push("failed");
+
+    if(hasShield()){
+      const msg=$("message");
+      msg.textContent="🛡️ Shield protected you!";
+      msg.className="message good";
+    } else {
+      state.lives--;
+      updateLives();
+      sndLoseLife();
+      $("gameArea").classList.add("shake");
+      setTimeout(()=>$("gameArea").classList.remove("shake"),300);
+
+      state.chaseProgress=Math.max(2,state.chaseProgress-5);
+      updateChase();
+
+      if(state.lives<=0){
+        clearInterval(state.timerInterval);
+        state.gameActive=false;
+        const flash=document.createElement("div");flash.className="game-over-flash";
+        document.body.appendChild(flash);setTimeout(()=>flash.remove(),800);
+        sndGameOver();
+        setTimeout(()=>endGame(false),600);
+        return;
+      }
+
+      const msg=$("message");
+      msg.textContent=state.lives===1?"⚠️ Last life! Be careful!":"Wrong clue — the Fox gains ground!";
+      msg.className="message try-again";
+    }
+  }
+
+  updateStats();
+  updateCombo();
+  updateClueProgress();
+  setTimeout(()=>nextWord(),400);
+}
+
+function skipWord(){
+  if(!state.gameActive) return;
+  state.streak=0;state.wordsDone++;state.clueInChapter++;
+  state.clueResults.push("skipped");
+  state.chaseProgress=Math.max(2,state.chaseProgress-2);
+  updateChase();updateStats();updateCombo();updateClueProgress();
+  $("message").textContent="Skipped — moving on...";
+  $("message").className="message good";
+  setTimeout(()=>nextWord(),300);
+}
+
+function endGame(caught){
+  clearTimeout(state.powerupTimer);
+  $("powerupBar").innerHTML="";
+
+  const wpm=Math.round((state.wordsCorrect/cfg.time)*60);
+  const acc=state.wordsDone>0?Math.round((state.wordsCorrect/state.wordsDone)*100):0;
+
+  // Rank
+  let rank,rankCss,rankIcon;
+  if(caught){rank="Master Detective";rankCss="rank-master";rankIcon="🏆";}
+  else if(state.wordsCorrect>=25){rank="Senior Detective";rankCss="rank-senior";rankIcon="⭐";}
+  else if(state.wordsCorrect>=12){rank="Detective";rankCss="rank-detective";rankIcon="🔍";}
+  else{rank="Rookie";rankCss="rank-rookie";rankIcon="🔰";}
+
+  // Stars
+  let starCount=caught?3:(state.wordsCorrect>=20?2:1);
+  $("stars").textContent=Array.from({length:3},(_,i)=>i<starCount?"⭐":"☆").join("");
+
+  // Title
+  if(caught){
+    $("caseTitle").textContent="🦊 Shadow Fox Caught!";
+    sndVictory();
+    for(let i=0;i<6;i++) setTimeout(()=>spawnEmoji(["🎉","⭐","🏆","🎊","💎","🦊"][i]),i*200);
+  } else if(state.lives<=0){
+    $("caseTitle").textContent="The Fox Escaped...";
+  } else {
+    $("caseTitle").textContent="Time's Up!";
+  }
+
+  // Rank display
+  const rd=$("rankDisplay");
+  rd.innerHTML=`<div class="rank-icon">${rankIcon}</div><div class="rank-title ${rankCss}">${rank}</div>`;
+
+  // Stats
+  $("resClues").textContent=state.wordsCorrect+" / "+state.wordsDone;
+  $("resAcc").textContent=acc+"%";
+  $("resWpm").textContent=wpm+" WPM";
+  $("resStreak").textContent=state.bestStreak;
+  $("resEvidence").textContent=state.evidenceFound.size+" / "+evidence.length;
+
+  renderEvidenceBoard();
+  showScreen("completeScreen");
+}
+
+// === INPUT ===
+const inp=$("typingInput");
+
+inp.addEventListener("input",function(e){
+  if(!state.gameActive) return;
+  updateLetters(e.target.value);
+  if(e.target.value===state.currentWord) wordComplete(true);
+});
+
+inp.addEventListener("keydown",function(e){
+  if(!state.gameActive) return;
+  if(e.key==="Enter"&&e.target.value.length>0){
+    wordComplete(e.target.value===state.currentWord);
+  }
+});
+
+// Keep focus
+document.addEventListener("click",()=>{if(state.gameActive)inp.focus();});
+document.addEventListener("keydown",()=>{if(state.gameActive&&document.activeElement!==inp)inp.focus();});
+</script>
+</body>
+</html>
